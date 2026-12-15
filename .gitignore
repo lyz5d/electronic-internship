@@ -1,0 +1,35 @@
+# 资料包与大型二进制安装包（严禁入库）
+电子工艺实习资料包.zip
+电子工艺实习资料包/
+*.zip
+*.rar
+*.7z
+*.tar.gz
+*.exe
+*.msi
+*.dll
+*.apk
+*.mp4
+
+# EDA / 仿真临时文件
+*.bak
+*.ms14.bak
+*.ewnet
+*.log
+*.raw
+*-backups/
+fp-info-cache
+
+# Python / 开发环境
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# 系统与编辑器缓存
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
