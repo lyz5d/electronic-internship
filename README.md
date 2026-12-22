@@ -14,7 +14,12 @@
   - 背面镜像连焊图：[remote_perfboard_bottom.png](hardware/remote_perfboard_bottom.png)
   - 精确坐标与万用表全测表：[remote_perfboard_coords.md](hardware/remote_perfboard_coords.md)
 
-### 2. 五角星电子幸运转盘（NE555 + CD4017 + CHV31）
+### 2. 智能小车车载主控板（`PY-9X15CM-2.54`，极简少焊 · 井字线束版）
+- 正面布局图（`US-100` 车头朝前、`USB-C` 车尾调试）：[car_harness_top.png](hardware/car_harness_top.png)
+- 背面镜像接线图（6 束彩线 + 5 处微桥）：[car_harness_bottom.png](hardware/car_harness_bottom.png)
+- 分束施工与 L298N 安全清单：[car_harness_coords.md](hardware/car_harness_coords.md)
+
+### 3. 五角星电子幸运转盘（NE555 + CD4017 + CHV31）
 - 正面布局图：[perfboard_front_layout.png](hardware/perfboard_front_layout.png)
 - 背面连焊图：[perfboard_back_solder.png](hardware/perfboard_back_solder.png)
 - 坐标表：[perfboard_coords.md](hardware/perfboard_coords.md)
