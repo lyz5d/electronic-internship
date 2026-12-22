@@ -4,6 +4,9 @@
 
 ## 图纸直达（`hardware/`，扁平放置）
 
+### ⭐ 双板合并打印焊接手册（8 页白底 A4 300DPI，粗锡线 · 一图一页）
+- **[solder_guide_remote_and_car.pdf](hardware/solder_guide_remote_and_car.pdf)**（P1–4 遥控器横板 `54×33` · P5–8 智能小车竖板 `33×54`，含正面摆放 / 背面镜像粗线 / 独立飞线大图 / 通断全测与防连锡表）
+
 ### 1. 双摇杆 + 陀螺仪无线遥控手柄（`PY-9X15CM-2.54`，Switch-Lite 双手布局）
 - **⭐ 极简少焊 · 规整井字线束版（推荐！3 处 1 格微桥 + 26 根定长细线，0 紧邻连锡风险）**：
   - 正面布局图：[remote_harness_top.png](hardware/remote_harness_top.png)
