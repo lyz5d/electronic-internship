@@ -4,7 +4,7 @@
 
 ## 图纸直达（`hardware/`，扁平放置）
 
-### 1. 双摇杆 + 陀螺仪无线遥控手柄（`PY-9X15CM-2.54`，0 交叉 / 0 飞线）
+### 1. 双摇杆 + 陀螺仪无线遥控手柄（`PY-9X15CM-2.54`，Switch-Lite 双手布局，0 背面交叉 / 4 飞线）
 - 正面布局图：[remote_perfboard_top.png](hardware/remote_perfboard_top.png)
 - 背面镜像连焊图：[remote_perfboard_bottom.png](hardware/remote_perfboard_bottom.png)
 - 精确坐标与万用表全测表：[remote_perfboard_coords.md](hardware/remote_perfboard_coords.md)
