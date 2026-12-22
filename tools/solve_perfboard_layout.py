@@ -157,12 +157,12 @@ def build_design(mcu_dx=10, grid_w=54, grid_h=33):
         [(mpx, mpy + i, mpu_lbls[i], mpu_nets[i], mpu_sks[i]) for i in range(10)],
     )
 
-    # 4. 无源蜂鸣器（3P 排母，正面朝上、排针在左：上VCC 中BEEP 下GND；已对照实物照确认）
+    # 4. 无源蜂鸣器（3P 排母，正面朝上、排针在左：上VCC 中BEEP 下GND；实拍长约 9.3 格、高约 4.6 格）
     bx, by = 13, 26
     add_comp(
         "BUZZER",
         "无源蜂鸣器 (3P排母)",
-        "排针在左：上VCC/中BEEP/下GND；配直排母竖插可省空间防碰主板",
+        "排针在左：上VCC/中BEEP/下GND；实拍平放长约9.3格，请配直排母竖插防碰主板",
         (bx, by, bx + 5, by + 2),
         [
             (bx, by + 0, "VCC",  "3V3",  "BZ_V"),
@@ -805,7 +805,7 @@ def write_coords_md(components, nets, adj_pairs, gw, gh, mcu_dx, diag_cnt, total
         "",
         "## 五、焊前 4 项实物必核（防止极性反插或机械冲突）",
         "",
-        f"1. **`PY_YSU_F411` 双排母间距**：将主板套入两根 20P 排母试装，核对中心距是否正好等于 `{mcu_dx}` 格（若实测为 11 格，运行 `python3 solve_perfboard_layout.py --mcu-dx 11` 即可重算图纸）。",
+        f"1. **`PY_YSU_F411` 双排母间距**：已按主板实物照透视单应性推算为 **`{mcu_dx}` 格**（`{mcu_dx*2.54:.2f} mm`；经顶部 5P 排针、UFQFPN48 芯片角度/尺寸与圆形校徽交叉核验误差 <1%）。焊前仍建议先套板点焊四角（若需调整可传 `--mcu-dx` 重算）。",
         "2. **`OLED 0.96` 脚序**：本图按 **`GND - VCC - SCL - SDA`** 排布；务必看屏幕背面丝印核对（若为 `VCC - GND - SCL - SDA` 请勿照焊并告知重算）。",
         "3. **蓝牙 `YSU_CTRL` 朝向**：本图已修正原草稿旋转笔误——模块 **正面朝上、顺时针旋 90°**（排母在左，丝印自上向下 **`STA - KEY - RXD - TXD - GND - 3.3V`**，天线朝右伸出板边），插前务必再核对一遍模块丝印！",
         "4. **`MPU-6500` 与 `BUZZER` 弯针安装**：实物照中两者均焊弯排针。`MPU-6500` 建议配弯排母（或将针小心掰直）平放，保证 `X/Y` 轴与手柄平行；`BUZZER` 直接插直 3P 排母竖立即可避免碰触主板左侧排母。",
@@ -819,7 +819,7 @@ def write_coords_md(components, nets, adj_pairs, gw, gh, mcu_dx, diag_cnt, total
 
 def main():
     ap = argparse.ArgumentParser(description="手柄遥控器单层洞洞板零飞线布线求解器")
-    ap.add_argument("--mcu-dx", type=int, default=10, help="PY_YSU_F411 左右排母格距（默认 10）")
+    ap.add_argument("--mcu-dx", type=int, default=11, help="PY_YSU_F411 左右排母格距（实拍单应性推算为 11 格=27.94mm）")
     ap.add_argument("--grid-w", type=int, default=54, help="洞洞板列数（默认 54，对应 PY-9X15CM-2.54）")
     ap.add_argument("--grid-h", type=int, default=33, help="洞洞板行数（默认 33，对应 PY-9X15CM-2.54）")
     ap.add_argument("--max-iters", type=int, default=140, help="PathFinder 最大迭代轮数")

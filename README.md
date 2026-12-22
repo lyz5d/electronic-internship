@@ -33,8 +33,8 @@
 # 安装 Python 依赖
 pip install -r requirements.txt
 
-# 重新生成手柄洞洞板图纸（若实测主板排距为 11 格则改 --mcu-dx 11，自动输出到 hardware/）
-python3 tools/solve_perfboard_layout.py --mcu-dx 10
+# 重新生成手柄洞洞板图纸（主板实拍推算排距 11 格=27.94mm，自动输出到 hardware/）
+python3 tools/solve_perfboard_layout.py --mcu-dx 11
 
 # 实验室拉取更新
 git clone https://github.com/lyz5d/electronic-internship.git
