@@ -14,10 +14,12 @@
   - 背面镜像连焊图：[remote_perfboard_bottom.png](hardware/remote_perfboard_bottom.png)
   - 精确坐标与万用表全测表：[remote_perfboard_coords.md](hardware/remote_perfboard_coords.md)
 
-### 2. 智能小车车载主控板（`PY-9X15CM-2.54`，极简少焊 · 井字线束版）
-- 正面布局图（`US-100` 车头朝前、`USB-C` 车尾调试）：[car_harness_top.png](hardware/car_harness_top.png)
-- 背面镜像接线图（6 束彩线 + 5 处微桥）：[car_harness_bottom.png](hardware/car_harness_bottom.png)
-- 分束施工与 L298N 安全清单：[car_harness_coords.md](hardware/car_harness_coords.md)
+### 2. 智能小车车载主控板（`PY-9X15CM-2.54` 竖板 `33×54` = `8.38×13.72 cm`，匹配长条底盘）
+- **⭐ 规范单层连焊版（0 背面交叉 / 4 飞线 `< 5` 条，100% 符合题目要求）**：
+  - 正面布局图（`US-100` 车头朝前、`USB-C` 车尾调试）：[car_perfboard_top.png](hardware/car_perfboard_top.png)
+  - 背面镜像连焊图（含 41 处黄圈防连锡点）：[car_perfboard_bottom.png](hardware/car_perfboard_bottom.png)
+  - 精确坐标 / 飞线 / 通断全测 / L298N 安全清单：[car_perfboard_coords.md](hardware/car_perfboard_coords.md)
+- *(旧横板 `54×33` 少焊线束版 `car_harness_*` 方向相反，仅作接线参考，如需少焊版请重排为竖板 `33×54`)*
 
 ### 3. 五角星电子幸运转盘（NE555 + CD4017 + CHV31）
 - 正面布局图：[perfboard_front_layout.png](hardware/perfboard_front_layout.png)
