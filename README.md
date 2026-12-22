@@ -4,10 +4,15 @@
 
 ## 图纸直达（`hardware/`，扁平放置）
 
-### 1. 双摇杆 + 陀螺仪无线遥控手柄（`PY-9X15CM-2.54`，Switch-Lite 双手布局，0 背面交叉 / 4 飞线）
-- 正面布局图：[remote_perfboard_top.png](hardware/remote_perfboard_top.png)
-- 背面镜像连焊图：[remote_perfboard_bottom.png](hardware/remote_perfboard_bottom.png)
-- 精确坐标与万用表全测表：[remote_perfboard_coords.md](hardware/remote_perfboard_coords.md)
+### 1. 双摇杆 + 陀螺仪无线遥控手柄（`PY-9X15CM-2.54`，Switch-Lite 双手布局）
+- **⭐ 极简少焊 · 规整井字线束版（推荐！3 处 1 格微桥 + 26 根定长细线，0 紧邻连锡风险）**：
+  - 正面布局图：[remote_harness_top.png](hardware/remote_harness_top.png)
+  - 背面镜像接线图（6 束彩线 + 扎点）：[remote_harness_bottom.png](hardware/remote_harness_bottom.png)
+  - 分束施工与下料表：[remote_harness_coords.md](hardware/remote_harness_coords.md)
+- **备选 · 全拖锡少飞线版（0 背面交叉 / 4 飞线，适合想练拖锡）**：
+  - 正面布局图：[remote_perfboard_top.png](hardware/remote_perfboard_top.png)
+  - 背面镜像连焊图：[remote_perfboard_bottom.png](hardware/remote_perfboard_bottom.png)
+  - 精确坐标与万用表全测表：[remote_perfboard_coords.md](hardware/remote_perfboard_coords.md)
 
 ### 2. 五角星电子幸运转盘（NE555 + CD4017 + CHV31）
 - 正面布局图：[perfboard_front_layout.png](hardware/perfboard_front_layout.png)
