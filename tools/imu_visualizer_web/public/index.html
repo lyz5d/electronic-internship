@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MPU-6500 3D 原始数据桌面实验室</title>
+  <link rel="stylesheet" href="/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" id="statusDot"></span>
+      <h1>MPU-6500 原始数据 3D 桌面实验室</h1>
+      <span class="badge" id="chipBadge">等待数据</span>
+      <span class="badge badge-raw" id="filterBadge">无滤波 RAW</span>
+    </div>
+    <div class="controls-bar">
+      <div class="segmented" id="modeGroup" title="全部基于四元数无万向锁，切换直观对比原始传感器表现">
+        <button data-mode="raw_acc" class="active">原始加速度计(无滤波)</button>
+        <button data-mode="raw_gyro">原始陀螺仪积分(无滤波)</button>
+        <button data-mode="fused">互补滤波对比</button>
+      </div>
+      <button class="btn" id="btnZero">归零/对齐水平</button>
+      <button class="btn" id="btnDemo">模拟演示: 关</button>
+      <button class="btn btn-outline" id="btnSerial">释放串口</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="viewport-wrap">
+      <div id="scene3d"></div>
+      <div class="overlay-hint" id="modeTip">
+        <strong>原始加速度计（零滤波 · 四元数无跳变）</strong>：直接用原始 <code>(ax, ay, az)</code> 对齐重力方向！平放或立着都不会跳 180°，你用力抖动就能亲眼看到原始加速度噪声和晃动干扰。
+      </div>
+      <div class="legend">
+        <span><i class="swatch x"></i>+X（右侧安装孔）</span>
+        <span><i class="swatch y"></i>+Y（顶部 VCC）</span>
+        <span><i class="swatch z"></i>+Z（垂直芯片向上）</span>
+        <span><i class="swatch g"></i>原始合加速度矢量 a</span>
+      </div>
+      <div class="status-toast" id="statusToast">正在等待主控板串口数据...</div>
+    </section>
+
+    <aside class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>当前 3D 姿态角（实时解算）</h2>
+          <span class="sub" id="tempVal">-- °C</span>
+        </div>
+        <p class="explain">已改用 <strong>3D 四元数</strong>驱动（无论立着、倒扣都不会 180° 跳变）。当前帧率：<strong id="fpsVal">0 Hz</strong></p>
+        <div class="angles-grid">
+          <div class="angle-box">
+            <span class="lbl x">Pitch (绕X)</span>
+            <strong id="valPitch">0.0°</strong>
+          </div>
+          <div class="angle-box">
+            <span class="lbl y">Roll (绕Y)</span>
+            <strong id="valRoll">0.0°</strong>
+          </div>
+          <div class="angle-box">
+            <span class="lbl z">Yaw (绕Z)</span>
+            <strong id="valYaw">0.0°</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>原始加速度计 RAW Accel (g)</h2>
+          <span class="sub" id="valAmag">|a| = 1.00 g</span>
+        </div>
+        <p class="explain">芯片 <strong>DLPF 已旁路关闭</strong>，直出最原始的 <code>ax/ay/az</code>。静止时哪条轴朝天，哪条轴就接近 <code>+1.00 g</code>。</p>
+        <div class="bars">
+          <div class="bar-row">
+            <span class="axis x">ax</span>
+            <div class="track"><div class="zero"></div><div class="fill x" id="barAx"></div></div>
+            <span class="num" id="valAx">0.000</span>
+          </div>
+          <div class="bar-row">
+            <span class="axis y">ay</span>
+            <div class="track"><div class="zero"></div><div class="fill y" id="barAy"></div></div>
+            <span class="num" id="valAy">0.000</span>
+          </div>
+          <div class="bar-row">
+            <span class="axis z">az</span>
+            <div class="track"><div class="zero"></div><div class="fill z" id="barAz"></div></div>
+            <span class="num" id="valAz">1.000</span>
+          </div>
+        </div>
+        <canvas id="accelChart" width="340" height="72"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>原始陀螺仪 RAW Gyro (°/s)</h2>
+          <span class="sub">±250 °/s</span>
+        </div>
+        <p class="explain">未做任何零偏校准与滤波，静止时你能直接看到它的<strong>原始零点漂移（比如 +2.5 °/s）</strong>与噪声毛刺！</p>
+        <div class="bars">
+          <div class="bar-row">
+            <span class="axis x">gx</span>
+            <div class="track"><div class="zero"></div><div class="fill x" id="barGx"></div></div>
+            <span class="num" id="valGx">0.0</span>
+          </div>
+          <div class="bar-row">
+            <span class="axis y">gy</span>
+            <div class="track"><div class="zero"></div><div class="fill y" id="barGy"></div></div>
+            <span class="num" id="valGy">0.0</span>
+          </div>
+          <div class="bar-row">
+            <span class="axis z">gz</span>
+            <div class="track"><div class="zero"></div><div class="fill z" id="barGz"></div></div>
+            <span class="num" id="valGz">0.0</span>
+          </div>
+        </div>
+        <canvas id="gyroChart" width="340" height="82"></canvas>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,21 +1,44 @@
 # Electronic Craft Internship
 
-电子工艺实习个人工程仓库（硬件仿真、嵌入式 MicroPython 固件与辅助脚本）。
+电子工艺实习完整工程仓库（硬件洞洞板图纸、MicroPython 嵌入式固件、跨平台工具与文档）。
+
+## 图纸直达（`hardware/`，扁平放置）
+
+### 1. 双摇杆 + 陀螺仪无线遥控手柄（`PY-9X15CM-2.54`，0 交叉 / 0 飞线）
+- 正面布局图：[remote_perfboard_top.png](hardware/remote_perfboard_top.png)
+- 背面镜像连焊图：[remote_perfboard_bottom.png](hardware/remote_perfboard_bottom.png)
+- 精确坐标与万用表全测表：[remote_perfboard_coords.md](hardware/remote_perfboard_coords.md)
+
+### 2. 五角星电子幸运转盘（NE555 + CD4017 + CHV31）
+- 正面布局图：[perfboard_front_layout.png](hardware/perfboard_front_layout.png)
+- 背面连焊图：[perfboard_back_solder.png](hardware/perfboard_back_solder.png)
+- 坐标表：[perfboard_coords.md](hardware/perfboard_coords.md)
+- 方案一元件图：[perfboard_plan01_front_components.png](hardware/perfboard_plan01_front_components.png) / [A4 打印 PDF](hardware/perfboard_plan01_front_components_A4.pdf) / [多方案汇总 PDF](hardware/perfboard_plans_1_2_3_4_6_A4.pdf)
 
 ## 目录结构
 
 ```text
 .
-├── firmware/   # MicroPython 开发板代码
-├── hardware/   # 电路仿真工程、语音模块配置等轻量化硬件工程文件
-├── tools/      # 宿主机辅助脚本（字模生成、音频处理、一键部署等）
-└── docs/       # 引脚分配、串口协议、调试记录与报告素材
+├── hardware/           # 全部洞洞板图纸与坐标表（扁平直放，深度 1）
+├── firmware/           # MicroPython 开发板代码（01..10 实验 + 12 手柄主固件）
+├── tools/              # 宿主机跨平台脚本（布线求解、CHV31 烧录、蓝牙 AT/回环、PC 模拟小车、3D 姿态网页等）
+├── docs/               # 引脚图、Day1/Day2 笔记、蓝牙协议、参考图、课程例程与板载备份
+├── AGENTS.md           # AI Agent 协作指南
+└── requirements.txt    # Python 依赖（mpremote / pyserial / bleak / pillow）
 ```
 
-## 实验室拉取（只读同步）
+## 快速使用
 
 ```bash
+# 安装 Python 依赖
+pip install -r requirements.txt
+
+# 重新生成手柄洞洞板图纸（若实测主板排距为 11 格则改 --mcu-dx 11，自动输出到 hardware/）
+python3 tools/solve_perfboard_layout.py --mcu-dx 10
+
+# 实验室拉取更新
 git clone https://github.com/lyz5d/electronic-internship.git
-# 后续更新
 git pull
 ```
+
+> Windows PowerShell 下可使用 `.\tools\mp.ps1 info|ls|run|deploy` 管理 MicroPython 开发板；`tools/imu_visualizer_web/` 可在目录内执行 `npm install && node server.mjs` 启动 3D 姿态网页。
