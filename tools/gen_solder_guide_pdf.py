@@ -39,31 +39,35 @@ import solve_car_perfboard as car_mod
 
 # 白底高对比度打印友好配色（保持语义与原图一致，压深过亮颜色）
 PRINT_COLORS = {
-    "5V":    (184, 0, 107),     # 深洋红
-    "3V3":   (217, 38, 38),     # 鲜红
-    "GND":   (24, 28, 36),      # 深炭黑
-    "SCL":   (224, 118, 0),     # 深橙
-    "SDA":   (138, 72, 16),     # 深棕
-    "BT_RX": (0, 108, 210),     # 深亮蓝
-    "BT_TX": (0, 146, 158),     # 深青
-    "J1_SW": (122, 42, 196),    # 紫
-    "J1_Y":  (22, 148, 62),     # 深翠绿
-    "J1_X":  (78, 158, 18),     # 深草绿
-    "J2_X":  (204, 28, 138),    # 玫红
-    "J2_Y":  (228, 68, 108),    # 深粉红
-    "J2_SW": (72, 62, 206),     # 靛蓝
-    "BEEP":  (168, 128, 0),     # 琥珀金
-    "TRIG":  (12, 136, 98),     # 深孔雀绿
-    "ECHO":  (32, 166, 98),     # 翠绿
-    "RGB_R": (222, 58, 36),     # 朱红
-    "RGB_G": (24, 154, 52),     # 绿
-    "RGB_B": (42, 74, 218),     # 宝蓝
-    "ENA":   (134, 42, 196),    # 紫
-    "ENB":   (178, 52, 198),    # 亮紫
-    "IN1":   (104, 72, 36),     # 深褐
-    "IN2":   (138, 98, 48),     # 褐黄
-    "IN3":   (68, 96, 134),     # 钢蓝
-    "IN4":   (96, 122, 164),    # 灰蓝
+    "5V":     (184, 0, 107),    # 深洋红
+    "3V3":    (217, 38, 38),    # 鲜红
+    "GND":    (24, 28, 36),     # 深炭黑
+    "SCL":    (224, 118, 0),    # 深橙
+    "SDA":    (138, 72, 16),    # 深棕
+    "OL_SCL": (224, 118, 0),    # 深橙 (B6 -> OLED)
+    "OL_SDA": (138, 72, 16),    # 深棕 (B7 -> OLED)
+    "MP_SCL": (208, 92, 18),    # 焦橙 (B9 -> MPU)
+    "MP_SDA": (110, 56, 22),    # 深咖啡 (B8 -> MPU)
+    "BT_RX":  (0, 108, 210),    # 深亮蓝
+    "BT_TX":  (0, 146, 158),    # 深青
+    "J1_SW":  (122, 42, 196),   # 紫
+    "J1_Y":   (22, 148, 62),    # 深翠绿
+    "J1_X":   (78, 158, 18),    # 深草绿
+    "J2_X":   (204, 28, 138),   # 玫红
+    "J2_Y":   (228, 68, 108),   # 深粉红
+    "J2_SW":  (72, 62, 206),    # 靛蓝
+    "BEEP":   (168, 128, 0),    # 琥珀金
+    "TRIG":   (12, 136, 98),    # 深孔雀绿
+    "ECHO":   (32, 166, 98),    # 翠绿
+    "RGB_R":  (222, 58, 36),    # 朱红
+    "RGB_G":  (24, 154, 52),    # 绿
+    "RGB_B":  (42, 74, 218),    # 宝蓝
+    "ENA":    (134, 42, 196),   # 紫
+    "ENB":    (178, 52, 198),   # 亮紫
+    "IN1":    (104, 72, 36),    # 深褐
+    "IN2":    (138, 98, 48),    # 褐黄
+    "IN3":    (68, 96, 134),    # 钢蓝
+    "IN4":    (96, 122, 164),   # 灰蓝
 }
 
 A4_LAND = (3508, 2480)  # 300 DPI A4 Landscape
@@ -283,10 +287,10 @@ def draw_comp_boxes(draw, components, gx, gy, cell, board_kind, mode):
                       t, fill=(15, 23, 42), font=f_feat)
             if mode == "front" and board_kind == "remote":
                 t_b = "RST / PA0 (K0)"
-                draw.rounded_rectangle([ax - int(cell * 1.45), py1 - int(cell * 0.32),
-                                        ax + int(cell * 1.45), py1 + int(cell * 0.24)],
+                draw.rounded_rectangle([ax - int(cell * 1.45), py1 + int(cell * 0.40),
+                                        ax + int(cell * 1.45), py1 + int(cell * 0.96)],
                                        radius=6, fill=(241, 245, 249), outline=(71, 85, 105), width=2)
-                draw.text((ax - draw.textlength(t_b, font=f_feat) / 2, py1 - int(cell * 0.23)),
+                draw.text((ax - draw.textlength(t_b, font=f_feat) / 2, py1 + int(cell * 0.49)),
                           t_b, fill=(30, 41, 59), font=f_feat)
         elif nm in ("BT_CTRL", "BT_CAR"):
             ax = (px1 + px2) // 2
@@ -370,7 +374,7 @@ def draw_comp_labels(draw, components, gx, gy, cell, bx1, bx2, mode):
         elif nm in ("BT_CTRL", "BT_CAR"):
             ly = (py1 + py2) // 2 - int(cell * 0.45)
         elif nm == "OLED":
-            ly = py2 + pad + 6
+            ly = py2 - int(cell * 0.55) if mode == "front" else py2 + 4
         elif nm == "MPU6500":
             ly = py1 - pad - int(cell * 0.96) if mode == "front" else py2 + pad + 6
         elif nm in ("BUZZER", "L298N_HDR", "J1_LEFT", "J2_RIGHT"):
@@ -641,31 +645,35 @@ def render_table_page(page_size, title, sub, components, nets, nets_order, adj_p
         draw.text((lx1 + 255, y + 8), "全部应导通孔位 (正面列,行)", fill=(51, 65, 85), font=f_hdr)
         y += 44
         for idx, net_name in enumerate(nets_order):
-            pts = ", ".join(f"({x+1:02d},{y_+1:02d})" for x, y_ in nets[net_name])
+            row_h_t = 40
+            if net_name == "GND" and len(nets[net_name]) == 8 and (21, 30) in nets[net_name]:
+                pts = "左4点:(22,31)(05,26)(17,07)(26,01) | 右4点:(33,31)(37,04)(40,18)(46,26)"
+            else:
+                pts = ", ".join(f"({x+1:02d},{y_+1:02d})" for x, y_ in nets[net_name])
             if idx % 2 == 1:
-                draw.rectangle([lx1, y, lx2, y + 46], fill=(248, 250, 252))
-            draw.line([(lx1, y + 46), (lx2, y + 46)], fill=(226, 232, 240), width=1)
+                draw.rectangle([lx1, y, lx2, y + row_h_t], fill=(248, 250, 252))
+            draw.line([(lx1, y + row_h_t), (lx2, y + row_h_t)], fill=(226, 232, 240), width=1)
             col = PRINT_COLORS[net_name]
-            draw.rounded_rectangle([lx1 + 12, y + 10, lx1 + 36, y + 34], radius=4, fill=col)
-            draw.text((lx1 + 46, y + 9), net_name, fill=col, font=f_cell_b)
-            draw.text((lx1 + 178, y + 9), str(len(nets[net_name])), fill=(15, 23, 42), font=f_cell_b)
-            draw.text((lx1 + 255, y + 9), pts, fill=(30, 41, 59), font=f_cell)
-            y += 46
+            draw.rounded_rectangle([lx1 + 12, y + 8, lx1 + 34, y + 30], radius=4, fill=col)
+            draw.text((lx1 + 44, y + 7), net_name, fill=col, font=load_font(20, bold=True))
+            draw.text((lx1 + 178, y + 7), str(len(nets[net_name])), fill=(15, 23, 42), font=load_font(20, bold=True))
+            draw.text((lx1 + 250, y + 7), pts, fill=(30, 41, 59), font=load_font(19))
+            y += row_h_t
 
-        # 左下：焊前与通电必查（紧致框体 + 矢量空心勾选框，打打印笔勾超舒服！）
-        y += 42
+        # 左下：焊前与通电必查（紧致框体 + 矢量空心勾选框，打印笔勾超舒服！）
+        y += 26
         draw.text((lx1, y), "二、焊前与通电必查清单（防烧板！）", fill=(185, 28, 28), font=f_sec)
-        y += 58
-        box_h = 44 + len(checklist) * 62
-        draw.rounded_rectangle([lx1, y, lx2, min(img_h - 56, y + box_h)], radius=14,
+        y += 50
+        box_h = 34 + len(checklist) * 56
+        draw.rounded_rectangle([lx1, y, lx2, min(img_h - 46, y + box_h)], radius=14,
                                fill=(254, 242, 242), outline=(252, 165, 165), width=3)
-        cy = y + 32
-        f_chk = load_font(26)
+        cy = y + 24
+        f_chk = load_font(24)
         for line in checklist:
-            draw.rounded_rectangle([lx1 + 26, cy + 4, lx1 + 52, cy + 30], radius=4,
+            draw.rounded_rectangle([lx1 + 26, cy + 4, lx1 + 50, cy + 28], radius=4,
                                    fill=(255, 255, 255), outline=(185, 28, 28), width=3)
-            draw.text((lx1 + 68, cy), line, fill=(69, 10, 10), font=f_chk)
-            cy += 62
+            draw.text((lx1 + 64, cy), line, fill=(69, 10, 10), font=f_chk)
+            cy += 56
 
         # 右栏：黄圈紧邻防连锡表
         ry = 178
@@ -765,7 +773,7 @@ def main():
     )
     r_errs, r_adj = remote_mod.verify_drc(r_comps, r_pins, r_pidx, r_nets, r_routed, r_occ, r_jumpers)
     assert not r_errs, f"遥控器 DRC 失败: {r_errs}"
-    print(f"      [PASS] 遥控器 13/13 连通, 焊点格={r_len}, 黄圈={len(r_adj)}, 飞线={len(r_jumpers)}")
+    print(f"      [PASS] 遥控器 {len(r_nets)}/{len(r_nets)} 连通, 焊点格={r_len}, 黄圈={len(r_adj)}, 飞线={len(r_jumpers)}")
 
     print("[2/3] 求解智能小车 (竖板 33×54, 4 飞线)...")
     c_comps, c_pins, c_pidx, c_nets, c_tree, c_jumpers, c_gw, c_gh = car_mod.build_design(11, 33, 54)
@@ -783,14 +791,14 @@ def main():
 
     r_checklist = [
         "严禁焊死任何模块！全部只焊排母/排针（焊死 1 个焊点扣 1 分）。",
-        "PY_YSU_F411 旋转 180°（USB-C 朝底边正中），先套排母确认排距=11格再焊四角。",
-        "OLED 背面核对：左→右 GND - VCC - SCL - SDA。",
+        "主控 180° 贴底行 14..33（总宽 12 列/空 10 孔），顶部 5P SWD 悬空不焊排母！",
+        "OLED 顶置最上行 01（左→右 GND-VCC-SCL-SDA），与主控留 1 格空隙绝不打架！",
+        "独立双 I2C：OLED=B6/B7，MPU-6500=B9/B8；蜂鸣器=B5（已同步更新 main.py）。",
         "蓝牙 YSU_CTRL 天线朝上：排母在下左→右 STA - KEY - RXD - TXD - GND - 3.3V。",
-        "HW-504 摇杆丝印：左→右 GND / +5V / VRx / VRy / SW（+5V 务必接 3V3，禁接 5V！）。",
-        "MPU-6500 配弯排母（或小心掰直针）平放，确保 X/Y 轴平行手柄板面。",
+        "HW-504 摇杆：左→右 GND / +5V / VRx / VRy / SW（+5V 务必接 3V3，禁接 5V！）。",
         "蜂鸣器直 3P 排母竖插：上 GND / 中 BEEP / 下 VCC（喇叭朝左空隙）。",
-        "J1/J2 飞线贴背面用胶带压平（防顶高主控排母）；空板先测 3V3-GND 不短路再插模块。",
-        "推荐用纳米胶/双面胶固定摇杆底座，按压更稳且不伤焊点。",
+        "空板测 GND 分左 4 点与右 4 点各自互通，插上主控即自动合为全板统一 GND！",
+        "J1/J2 飞线贴背面胶带压平；空板测完 3V3-GND 不短路再插模块；纳米胶固摇杆。",
     ]
     c_checklist = [
         "严禁焊死任何模块！全部只焊排母/排针；US-100 探头朝车头 ↑，USB-C 朝车尾 ↓。",
@@ -808,12 +816,12 @@ def main():
         render_front_page(
             A4_LAND,
             "遥控手柄 · 正面摆放与孔位图（Top View）",
-            "PY-9X15CM-2.54 横板（54列×33行 = 13.7×8.4cm） | 元件面朝你、USB-C朝下 | 不含背面走线干扰，按标插排母！",
+            "PY-9X15CM-2.54 横板（54×33）| OLED 顶行 01 · 主控贴底行 14..33(宽12列) · 顶5P悬空不焊排母！",
             r_comps, r_pins, r_gw, r_gh, r_order, remote_mod.NET_DESC, "remote", 1, total_pages,
         ),
         render_back_page(
             A4_LAND,
-            "遥控手柄 · 背面镜像连焊图（Bottom Mirror）",
+            "遥控手柄 · 背面镜像连焊图（Bottom Mirror · 0 回环）",
             "★ 翻面照焊提示：实板左右翻过来后，左边是第 54 列，右边是第 1 列！黄红点处相邻异网严禁连锡！",
             r_comps, r_pins, r_pidx, r_routed, r_jumpers, r_adj, r_gw, r_gh, r_order, remote_mod.NET_DESC, "remote", 2, total_pages,
         ),

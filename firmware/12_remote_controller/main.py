@@ -10,11 +10,12 @@
        +5V -> 顶2(3V3), GND -> 右5(G), VRx -> 右11(A6), VRy -> 右16(A1), SW -> 左4(B12)
   4. OLED 0.96 寸 (SSD1306, 0x3C):
        VCC -> 左1(5V或3V3), GND -> 左3(G), SCL -> 左17(B6), SDA -> 左18(B7)
-  5. MPU-6500 陀螺仪 (0x68，自动兼容双接法):
+  5. MPU-6500 陀螺仪 (0x68，自动兼容三种总线):
+       - 手柄终版双总线（默认优先）：独立 SoftI2C B9(SCL) / B8(SDA)
        - 洞洞板并线接法：与 OLED 共用 B6(SCL) / B7(SDA)
-       - 粗接免并线接法：VCC -> 左2(5V或3V3), GND -> 顶3(GND), SCL -> 左19(B8), SDA -> 左16(B5)
+       - 粗接免并线接法：B8(SCL) / B5(SDA)
   6. 无源蜂鸣器（选接）：
-       BEEP -> 左20(B9), VCC -> 3V3/5V, GND -> G
+       BEEP -> B5(TIM3_CH2，手柄终版)（老版曾用 B9）, VCC -> 3V3, GND -> G
   7. 板载按键 K0 (PA0) 与板载 LED (PC13)：免接线
 
 蓝牙通信协议（与小车端 YSU_CAR 14260000026E 配套，BTMODE=0）：
@@ -58,7 +59,7 @@ SHAKE_COOLDOWN_MS = 1600
 
 # ======================== 非阻塞蜂鸣器 ========================
 class Buzzer:
-    def __init__(self, pin_name="B9"):
+    def __init__(self, pin_name="B5"):
         self.pwm = PWM(Pin(pin_name), freq=2000, duty_u16=0)
         self.stop_ms = 0
 
@@ -355,13 +356,13 @@ def init_oled_and_imu():
         print("[IMU] 在共用总线 B6/B7 上检测到 MPU-6500 (0x68)")
         imu = MPU6500(i2c_main, 0x68)
     else:
-        # 2. 兼容粗接免并线方案：B8(SCL) / B5(SDA)
-        i2c_aux = SoftI2C(scl=Pin("B8"), sda=Pin("B5"), freq=100_000)
-        devs_aux = i2c_aux.scan()
-        print("[I2C B8/B5] 扫描到:", [hex(d) for d in devs_aux])
-        if 0x68 in devs_aux:
-            print("[IMU] 在独立粗接总线 B8/B5 上检测到 MPU-6500 (0x68)")
-            imu = MPU6500(i2c_aux, 0x68)
+        # 2. 手柄洞洞板终版独立 SoftI2C：B9(SCL) / B8(SDA)
+        i2c_imu = SoftI2C(scl=Pin("B9"), sda=Pin("B8"), freq=100_000)
+        devs_imu = i2c_imu.scan()
+        print("[I2C B9/B8] 扫描到:", [hex(d) for d in devs_imu])
+        if 0x68 in devs_imu:
+            print("[IMU] 在独立总线 B9/B8 上检测到 MPU-6500 (0x68)")
+            imu = MPU6500(i2c_imu, 0x68)
         else:
             print("[IMU] 未检测到 MPU-6500，将仅使用双摇杆模式运行")
 
@@ -437,7 +438,7 @@ def main():
     led.low()  # 初始化亮灯
 
     btn_k0 = Pin("A0", Pin.IN, Pin.PULL_UP)
-    buz = Buzzer("B9")
+    buz = Buzzer("B5")  # 手柄终版 B5(TIM3_CH2)，彻底避开 MPU-6500 独立 I2C (B9/B8)
     oled, imu = init_oled_and_imu()
 
     if oled:

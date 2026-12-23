@@ -4,18 +4,16 @@
 
 ## 图纸直达（`hardware/`，扁平放置）
 
-### ⭐ 双板合并打印焊接手册（8 页白底 A4 300DPI，粗锡线 · 一图一页）
-- **[solder_guide_remote_and_car.pdf](hardware/solder_guide_remote_and_car.pdf)**（P1–4 遥控器横板 `54×33` · P5–8 智能小车竖板 `33×54`，含正面摆放 / 背面镜像粗线 / 独立飞线大图 / 通断全测与防连锡表）
+### ⭐ 双板合并打印焊接手册（8 页白底 A4 300DPI，粗锡线 · 0 回环 · 一图一页）
+- **[solder_guide_remote_and_car.pdf](hardware/solder_guide_remote_and_car.pdf)**（P1–4 遥控器横板 `54×33` · **OLED 顶行 01 / 主控贴底行 14..33 宽 12 列 / 独立双 I2C + B5 蜂鸣器 / 0 回环 / 4 飞线**；P5–8 智能小车竖板 `33×54`，含正面摆放 / 背面镜像粗线 / 独立飞线大图 / 通断全测与防连锡表）
 
 ### 1. 双摇杆 + 陀螺仪无线遥控手柄（`PY-9X15CM-2.54`，Switch-Lite 双手布局）
-- **⭐ 极简少焊 · 规整井字线束版（推荐！3 处 1 格微桥 + 26 根定长细线，0 紧邻连锡风险）**：
-  - 正面布局图：[remote_harness_top.png](hardware/remote_harness_top.png)
-  - 背面镜像接线图（6 束彩线 + 扎点）：[remote_harness_bottom.png](hardware/remote_harness_bottom.png)
-  - 分束施工与下料表：[remote_harness_coords.md](hardware/remote_harness_coords.md)
-- **备选 · 全拖锡少飞线版（0 背面交叉 / 4 飞线，适合想练拖锡）**：
+- **⭐ 全拖锡少飞线终版（0 背面交叉 / 0 冗余回环 / 4 飞线 / OLED 顶行 01 零干涉）**：
   - 正面布局图：[remote_perfboard_top.png](hardware/remote_perfboard_top.png)
   - 背面镜像连焊图：[remote_perfboard_bottom.png](hardware/remote_perfboard_bottom.png)
   - 精确坐标与万用表全测表：[remote_perfboard_coords.md](hardware/remote_perfboard_coords.md)
+- **历史备选 · 井字线束版（旧孔位参考）**：
+  - 正面布局图：[remote_harness_top.png](hardware/remote_harness_top.png) / 背面：[remote_harness_bottom.png](hardware/remote_harness_bottom.png) / 施工表：[remote_harness_coords.md](hardware/remote_harness_coords.md)
 
 ### 2. 智能小车车载主控板（`PY-9X15CM-2.54` 竖板 `33×54` = `8.38×13.72 cm`，匹配长条底盘）
 - **⭐ 规范单层连焊版（0 背面交叉 / 4 飞线 `< 5` 条，100% 符合题目要求）**：
