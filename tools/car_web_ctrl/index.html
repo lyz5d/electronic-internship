@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1120">
+<title>YSU 智能小车 BLE 控制台</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --card: #131e35;
+    --card-2: #192642;
+    --border: #263659;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --blue: #3b82f6;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --red-dark: #b91c1c;
+    --purple: #a855f7;
+    --radius: 14px;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100dvh;
+    overscroll-behavior: none;
+  }
+  .app {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: max(10px, env(safe-area-inset-top)) 12px max(22px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* 顶部环境提示横幅 */
+  .env-banner {
+    display: none;
+    background: linear-gradient(135deg, #7c2d12, #991b1b);
+    border: 1px solid #f87171;
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #fef2f2;
+  }
+  .env-banner.show { display: block; }
+  .env-banner strong { color: #fde047; }
+
+  /* 顶部连接栏 */
+  .header-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .status-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #475569;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 3px rgba(71, 85, 105, 0.25);
+    transition: background .2s, box-shadow .2s;
+  }
+  .status-dot.connected {
+    background: var(--green);
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.28), 0 0 10px var(--green);
+  }
+  .status-dot.stale {
+    background: var(--amber);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28);
+  }
+  .status-dot.connecting {
+    background: var(--cyan);
+    animation: pulse-dot 1s infinite;
+  }
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .4; transform: scale(.82); }
+  }
+  .brand-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .conn-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--card-2);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: transform .08s ease, background .15s, border-color .15s, opacity .15s;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(135deg, #2563eb, #0284c7);
+    border-color: #38bdf8;
+    color: #fff;
+    flex: 1;
+  }
+  .btn-secondary {
+    background: #1e293b;
+    border-color: #475569;
+    color: #cbd5e1;
+  }
+  .btn-danger {
+    background: linear-gradient(135deg, #dc2626, #991b1b);
+    border-color: #f87171;
+    color: #fff;
+  }
+
+  /* 报警横幅 */
+  .alarm-bar {
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    border: 1px solid #1e3a5f;
+    background: #0f213b;
+    color: #86efac;
+    transition: background .2s, border-color .2s;
+  }
+  .alarm-bar.alert {
+    background: linear-gradient(135deg, #7f1d1d, #b91c1c);
+    border: 2px solid #fca5a5;
+    color: #fff;
+    animation: alarm-flash .65s infinite alternate;
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.55);
+  }
+  @keyframes alarm-flash {
+    from { border-color: #fca5a5; box-shadow: 0 0 10px rgba(239, 68, 68, 0.35); }
+    to   { border-color: #fef08a; box-shadow: 0 0 22px rgba(239, 68, 68, 0.85); }
+  }
+  .alarm-left { display: flex; align-items: center; gap: 8px; }
+  .vib-btn {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.22);
+    color: inherit;
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* 实时监测卡片 */
+  .telemetry-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .telemetry-top {
+    display: grid;
+    grid-template-columns: 146px 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+  @media (max-width: 360px) {
+    .telemetry-top { grid-template-columns: 126px 1fr; }
+  }
+  .horizon-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    padding: 3px;
+    background: radial-gradient(circle, #1e293b, #0f172a);
+    border: 2px solid #334155;
+    box-shadow: inset 0 0 12px rgba(0,0,0,0.7);
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .horizon-wrap.warn {
+    border-color: #ef4444;
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.7), inset 0 0 12px rgba(0,0,0,0.7);
+  }
+  .horizon-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 50%;
+  }
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .metric-box {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: border-color .2s, background .2s;
+  }
+  .metric-box.danger {
+    border-color: #ef4444;
+    background: rgba(153, 27, 27, 0.35);
+  }
+  .metric-label {
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+  .metric-val {
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.3px;
+    color: #f8fafc;
+  }
+  .metric-unit {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-left: 2px;
+  }
+  .mini-bar-bg {
+    height: 5px;
+    background: #0f172a;
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 2px;
+  }
+  .mini-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #22c55e);
+    border-radius: 99px;
+    transition: width .15s ease;
+  }
+
+  /* 超声波距离彩色条 */
+  .dist-section {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .dist-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 12px;
+  }
+  .dist-head .title { color: var(--muted); font-weight: 600; }
+  .dist-head .num {
+    font-size: 16px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .dist-bar-wrap {
+    position: relative;
+    height: 12px;
+    background: #0b1222;
+    border-radius: 99px;
+    overflow: hidden;
+    border: 1px solid #334155;
+  }
+  .dist-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    transition: width .16s ease, background-color .16s ease;
+    background: var(--green);
+  }
+  .dist-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #64748b;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 三模式互斥切换栏 */
+  .mode-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sec-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .sec-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.4px;
+  }
+  .mode-seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 0.85fr;
+    gap: 6px;
+  }
+  .mode-btn {
+    padding: 9px 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-2);
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all .15s;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .mode-btn small {
+    display: block;
+    font-size: 10px;
+    font-weight: 500;
+    opacity: .75;
+    margin-top: 1px;
+  }
+  .mode-btn.active-J {
+    background: linear-gradient(135deg, #1d4ed8, #2563eb);
+    border-color: #60a5fa;
+    color: #fff;
+    box-shadow: 0 0 12px rgba(59, 130, 246, 0.4);
+  }
+  .mode-btn.active-I {
+    background: linear-gradient(135deg, #7e22ce, #9333ea);
+    border-color: #c084fc;
+    color: #fff;
+    box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);
+  }
+  .mode-btn.active-P {
+    background: linear-gradient(135deg, #15803d, #16a34a);
+    border-color: #4ade80;
+    color: #fff;
+    box-shadow: 0 0 12px rgba(34, 197, 94, 0.4);
+  }
+  .mode-btn:active { transform: scale(0.96); }
+
+  .lock-notice {
+    display: none;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fde68a;
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 12px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .lock-notice.show { display: flex; }
+  .lock-notice button {
+    background: #f59e0b;
+    color: #0b1120;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* 大触屏驾驶台 */
+  .drive-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .drive-style-toggle {
+    display: inline-flex;
+    background: #0b1222;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .drive-style-toggle button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .drive-style-toggle button.active {
+    background: var(--blue);
+    color: #fff;
+  }
+
+  .dpad-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr 1fr;
+    gap: 9px;
+    transition: opacity .2s;
+  }
+  .dpad-grid.locked .move-btn {
+    opacity: 0.45;
+  }
+  .pad-btn {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    border-radius: 14px;
+    border: 2px solid #334155;
+    background: linear-gradient(180deg, #1e293b, #141e33);
+    color: #f8fafc;
+    min-height: 76px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    font-weight: 800;
+    box-shadow: 0 4px 0 #090e1a;
+    transition: transform .06s ease, box-shadow .06s ease, border-color .12s, background .12s;
+  }
+  .pad-btn .ico { font-size: 24px; line-height: 1; }
+  .pad-btn .lbl { font-size: 13px; }
+  .pad-btn .key { font-size: 10px; color: var(--muted); font-weight: 600; }
+  .pad-btn.pressed, .pad-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #090e1a;
+    border-color: var(--cyan);
+    background: linear-gradient(180deg, #0369a1, #075985);
+  }
+  .pad-btn.latched {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 4px 0 #090e1a;
+  }
+  .pad-fwd {
+    grid-column: 1 / -1;
+    min-height: 72px;
+    border-color: #2563eb;
+    background: linear-gradient(180deg, #1d4ed8, #1e3a8a);
+  }
+  .pad-fwd.pressed, .pad-fwd:active {
+    border-color: #7dd3fc;
+    background: linear-gradient(180deg, #2563eb, #1d4ed8);
+  }
+  .pad-stop {
+    border-color: #f87171;
+    background: linear-gradient(180deg, #dc2626, #991b1b);
+    box-shadow: 0 4px 0 #450a0a;
+    color: #fff;
+  }
+  .pad-stop.pressed, .pad-stop:active {
+    border-color: #fef08a;
+    background: linear-gradient(180deg, #ef4444, #b91c1c);
+    box-shadow: 0 1px 0 #450a0a;
+  }
+  .pad-stop .key { color: #fecaca; }
+
+  .speed-row {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1fr;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .spd-btn {
+    min-height: 48px;
+    border-radius: 11px;
+    border: 1px solid #334155;
+    background: var(--card-2);
+    color: #f8fafc;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .spd-btn:active { transform: scale(0.96); border-color: var(--cyan); }
+  .spd-center {
+    background: #0b1222;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+  }
+  .spd-center .k { font-size: 10px; color: var(--muted); }
+  .spd-center .v { font-size: 17px; font-weight: 800; color: var(--cyan); font-variant-numeric: tabular-nums; }
+
+  .aux-row {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 0.9fr 0.7fr;
+    gap: 7px;
+  }
+  .aux-btn {
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-2);
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 4px 6px;
+    touch-action: manipulation;
+  }
+  .aux-btn:active { transform: scale(0.96); }
+  .aux-btn.follow-on {
+    background: linear-gradient(135deg, #0891b2, #0e7490);
+    border-color: #67e8f9;
+    color: #fff;
+    box-shadow: 0 0 10px rgba(34, 211, 238, 0.35);
+  }
+
+  /* 折叠日志与自定义指令 */
+  details.log-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  details.log-card summary {
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #cbd5e1;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  details.log-card summary::-webkit-details-marker { display: none; }
+  .log-body {
+    border-top: 1px solid var(--border);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .log-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .log-tools label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .log-box {
+    background: #070d19;
+    border: 1px solid #1e293b;
+    border-radius: 9px;
+    height: 160px;
+    overflow-y: auto;
+    padding: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    word-break: break-all;
+  }
+  .log-line { margin: 0; }
+  .log-tx { color: #38bdf8; }
+  .log-rx { color: #4ade80; }
+  .log-sys { color: #fbbf24; }
+  .log-err { color: #f87171; }
+  .cmd-form {
+    display: flex;
+    gap: 6px;
+  }
+  .cmd-form input {
+    flex: 1;
+    background: #0b1222;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    outline: none;
+  }
+  .cmd-form input:focus { border-color: var(--cyan); }
+
+  /* 底部键盘提示 */
+  .kbd-hint {
+    text-align: center;
+    font-size: 11px;
+    color: #64748b;
+    padding: 2px 4px;
+  }
+
+  /* 轻提示 Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    transform: translate(-50%, 24px);
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid #38bdf8;
+    color: #f8fafc;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    z-index: 99;
+    max-width: 90vw;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- 浏览器/HTTPS 兼容性警告 -->
+  <div id="envBanner" class="env-banner"></div>
+
+  <!-- 顶部蓝牙连接卡片 -->
+  <div class="header-card">
+    <div class="header-top">
+      <div class="brand">
+        <span id="statusDot" class="status-dot"></span>
+        <div>
+          <div class="brand-title">YSU 智能小车 BLE 控制台</div>
+          <div id="connSub" class="brand-sub">未连接 · 目标 YSU_CAR (FFE0/FFE1)</div>
+        </div>
+      </div>
+      <div id="txQueueBadge" class="brand-sub" style="text-align:right;">RX 0</div>
+    </div>
+    <div class="conn-actions">
+      <button id="btnConnect" class="btn btn-primary">连接 YSU_CAR</button>
+      <button id="btnScanAll" class="btn btn-secondary">扫描全部</button>
+      <button id="btnDisconnect" class="btn btn-danger" style="display:none;">断开</button>
+    </div>
+  </div>
+
+  <!-- 报警横幅 -->
+  <div id="alarmBar" class="alarm-bar">
+    <div class="alarm-left">
+      <span id="alarmIcon">●</span>
+      <span id="alarmText">状态正常 · SAFE</span>
+    </div>
+    <button id="btnVib" class="vib-btn" type="button">震动: 开</button>
+  </div>
+
+  <!-- 实时姿态 + 速度 + 超声测距监测 -->
+  <div class="telemetry-card">
+    <div class="telemetry-top">
+      <div id="horizonWrap" class="horizon-wrap">
+        <svg class="horizon-svg" viewBox="0 0 180 180" aria-label="人工地平仪">
+          <defs>
+            <clipPath id="adiClip">
+              <circle cx="90" cy="90" r="84" />
+            </clipPath>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0369a1" />
+              <stop offset="100%" stop-color="#38bdf8" />
+            </linearGradient>
+            <linearGradient id="gndGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#92400e" />
+              <stop offset="100%" stop-color="#451a03" />
+            </linearGradient>
+          </defs>
+          <g clip-path="url(#adiClip)">
+            <!-- 动态天地与俯仰刻度 -->
+            <g id="adiWorld" transform="rotate(0 90 90) translate(0 0)">
+              <rect x="-120" y="-180" width="420" height="270" fill="url(#skyGrad)" />
+              <rect x="-120" y="90" width="420" height="270" fill="url(#gndGrad)" />
+              <line x1="-120" y1="90" x2="300" y2="90" stroke="#ffffff" stroke-width="2.2" />
+              <!-- 俯仰刻度线 (1° = 2.1px) -->
+              <g stroke="rgba(255,255,255,0.85)" stroke-width="1.4" font-size="8.5" fill="#fff" text-anchor="middle">
+                <line x1="72" y1="69" x2="108" y2="69" />
+                <text x="61" y="72">10</text><text x="119" y="72">10</text>
+                <line x1="64" y1="48" x2="116" y2="48" />
+                <text x="53" y="51">20</text><text x="127" y="51">20</text>
+                <line x1="70" y1="27" x2="110" y2="27" />
+                <text x="59" y="30">30</text><text x="121" y="30">30</text>
+
+                <line x1="72" y1="111" x2="108" y2="111" stroke-dasharray="3,2" />
+                <text x="61" y="114">-10</text><text x="119" y="114">-10</text>
+                <line x1="64" y1="132" x2="116" y2="132" stroke-dasharray="3,2" />
+                <text x="53" y="135">-20</text><text x="127" y="135">-20</text>
+                <line x1="70" y1="153" x2="110" y2="153" stroke-dasharray="3,2" />
+              </g>
+            </g>
+
+            <!-- 顶部翻滚角度固定刻度 -->
+            <g stroke="rgba(255,255,255,0.8)" stroke-width="1.5">
+              <polygon points="90,9 86,16 94,16" fill="#fde047" stroke="none" />
+              <line x1="90" y1="8" x2="90" y2="14" transform="rotate(-15 90 90)" />
+              <line x1="90" y1="8" x2="90" y2="16" transform="rotate(-30 90 90)" />
+              <line x1="90" y1="8" x2="90" y2="14" transform="rotate(-45 90 90)" />
+              <line x1="90" y1="8" x2="90" y2="14" transform="rotate(15 90 90)" />
+              <line x1="90" y1="8" x2="90" y2="16" transform="rotate(30 90 90)" />
+              <line x1="90" y1="8" x2="90" y2="14" transform="rotate(45 90 90)" />
+            </g>
+            <!-- 动态翻滚指针 -->
+            <g id="adiRollPtr" transform="rotate(0 90 90)">
+              <polygon points="90,17 85.5,24 94.5,24" fill="#38bdf8" />
+            </g>
+
+            <!-- 固定机头准星 -->
+            <g stroke="#facc15" stroke-width="3" stroke-linecap="round" fill="none">
+              <line x1="48" y1="90" x2="76" y2="90" />
+              <line x1="76" y1="90" x2="76" y2="96" />
+              <line x1="104" y1="90" x2="132" y2="90" />
+              <line x1="104" y1="90" x2="104" y2="96" />
+              <circle cx="90" cy="90" r="3" fill="#facc15" stroke="none" />
+            </g>
+          </g>
+          <circle cx="90" cy="90" r="84" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
+        </svg>
+      </div>
+
+      <div class="metrics-grid">
+        <div id="boxPitch" class="metric-box">
+          <div class="metric-label"><span>俯仰 Pitch</span><span>过桥</span></div>
+          <div class="metric-val"><span id="valPitch">+0.0</span><span class="metric-unit">°</span></div>
+        </div>
+        <div id="boxRoll" class="metric-box">
+          <div class="metric-label"><span>翻滚 Roll</span><span>单边桥</span></div>
+          <div class="metric-val"><span id="valRoll">+0.0</span><span class="metric-unit">°</span></div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label"><span>车速 PWM</span><span id="valModeMini">--</span></div>
+          <div class="metric-val"><span id="valSpd">0</span><span class="metric-unit">%</span></div>
+          <div class="mini-bar-bg"><div id="spdBar" class="mini-bar-fill"></div></div>
+        </div>
+        <div id="boxDist" class="metric-box">
+          <div class="metric-label"><span>超声 US-100</span><span id="valFlwMini">待命</span></div>
+          <div class="metric-val"><span id="valDist">--</span><span class="metric-unit">cm</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 彩色超声波测距条 -->
+    <div class="dist-section">
+      <div class="dist-head">
+        <span class="title">前方测距条（&lt;18cm 避障掉头 · 14~35cm 跟随）</span>
+        <span id="distTag" class="num" style="color:var(--green);">-- cm</span>
+      </div>
+      <div class="dist-bar-wrap">
+        <div id="distBar" class="dist-bar-fill"></div>
+      </div>
+      <div class="dist-ticks">
+        <span>0cm</span>
+        <span style="color:#f87171;">18cm 避障</span>
+        <span style="color:#38bdf8;">30cm 跟随</span>
+        <span>60cm</span>
+        <span>100cm+</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 三模式严格互斥切换栏 -->
+  <div class="mode-card">
+    <div class="sec-row">
+      <span class="sec-title">控制模式（三模式严格互斥 · 双向同步）</span>
+      <span id="modeBadge" class="sec-title" style="color:var(--cyan);">当前: 未知</span>
+    </div>
+    <div class="mode-seg">
+      <button id="mBtnJ" class="mode-btn" type="button" data-mode="J">摇杆<small>MJ</small></button>
+      <button id="mBtnI" class="mode-btn" type="button" data-mode="I">体感<small>MI</small></button>
+      <button id="mBtnP" class="mode-btn" type="button" data-mode="P">手机<small>MP</small></button>
+      <button id="mBtnNext" class="mode-btn" type="button">轮切<small>M</small></button>
+    </div>
+    <div id="lockNotice" class="lock-notice">
+      <span id="lockText">当前处于非手机模式，运动指令已互斥锁定</span>
+      <button id="btnQuickPhone" type="button">切手机 (MP)</button>
+    </div>
+  </div>
+
+  <!-- 手机大触屏驾驶台 -->
+  <div class="drive-card" id="driveCard">
+    <div class="sec-row">
+      <span class="sec-title">驾驶控制区（仅 P 模式生效）</span>
+      <div class="drive-style-toggle" role="group" aria-label="按键方式">
+        <button id="styleHold" class="active" type="button">按住走/松手停</button>
+        <button id="styleLatch" type="button">点按保持</button>
+      </div>
+    </div>
+
+    <div id="dpadGrid" class="dpad-grid">
+      <button class="pad-btn pad-fwd move-btn" data-cmd="F" type="button">
+        <span class="ico">▲</span>
+        <span class="lbl">前进 FWD</span>
+        <span class="key">F / W</span>
+      </button>
+
+      <button class="pad-btn move-btn" data-cmd="L" type="button">
+        <span class="ico">◀</span>
+        <span class="lbl">左转</span>
+        <span class="key">L / A</span>
+      </button>
+
+      <button class="pad-btn pad-stop" id="btnStop" data-cmd="S" type="button">
+        <span class="ico">■</span>
+        <span class="lbl">急停 STOP</span>
+        <span class="key">S / 空格</span>
+      </button>
+
+      <button class="pad-btn move-btn" data-cmd="R" type="button">
+        <span class="ico">▶</span>
+        <span class="lbl">右转</span>
+        <span class="key">R / D</span>
+      </button>
+    </div>
+
+    <div class="speed-row">
+      <button id="btnSpdDown" class="spd-btn" type="button">－ 减速 10%</button>
+      <div class="spd-center">
+        <span class="k">手机设定油门</span>
+        <span id="valSetSpd" class="v">55%</span>
+      </div>
+      <button id="btnSpdUp" class="spd-btn" type="button">＋ 加速 10%</button>
+    </div>
+
+    <div class="aux-row">
+      <button id="btnFollow" class="aux-btn" type="button">◎ 30cm跟随 (K)</button>
+      <button id="btnZero" class="aux-btn" type="button">⌖ 标零 (Z)</button>
+      <button id="btnBeep" class="aux-btn" type="button">♪ 鸣笛 (B)</button>
+      <button id="btnHelp" class="aux-btn" type="button">?</button>
+    </div>
+  </div>
+
+  <!-- 可折叠实时日志与自定义指令 -->
+  <details class="log-card">
+    <summary>
+      <span>实时收发日志 &amp; 自定义指令</span>
+      <span id="logSummaryMeta" style="font-size:11px; color:var(--muted); font-weight:500;">点击展开 ▾</span>
+    </summary>
+    <div class="log-body">
+      <div class="log-tools">
+        <label><input id="chkHideTel" type="checkbox" checked> 隐藏高频遥测 T:</label>
+        <button id="btnClearLog" class="btn btn-secondary" style="padding:4px 9px; font-size:11px;" type="button">清空日志</button>
+      </div>
+      <div id="logBox" class="log-box"></div>
+      <form id="cmdForm" class="cmd-form" autocomplete="off">
+        <input id="cmdInput" type="text" placeholder="输入原始 ASCII 指令 (如 MP / F / + / ?)" maxlength="48">
+        <button class="btn btn-primary" style="flex:0 0 auto; padding:8px 14px;" type="submit">发送</button>
+      </form>
+    </div>
+  </details>
+
+  <div class="kbd-hint">电脑键盘支持：W/A/D 方向 · 空格/S 急停 · +/- 调速 · 1/2/3/M 切模式 · K 跟随 · Z 标零 · B 鸣笛</div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const SVC_FFE0 = '0000ffe0-0000-1000-8000-00805f9b34fb';
+  const SVC_FFF0 = '0000fff0-0000-1000-8000-00805f9b34fb';
+  const CHR_FFE1 = '0000ffe1-0000-1000-8000-00805f9b34fb';
+
+  const MODE_LABEL = { J: '摇杆 JOY', I: '体感 IMU', P: '手机 PHONE' };
+  const ALARM_DESC = {
+    SAFE:  '状态正常 · SAFE',
+    PITCH: '⚠️ 过桥俯仰角超限报警 (PITCH)',
+    ROLL:  '⚠️ 单边桥翻滚角超限报警 (ROLL)',
+    OBST:  '⚠️ 前方障碍物过近 — 自动停车掉头 (OBST)',
+  };
+
+  // 运行状态
+  const state = {
+    device: null,
+    server: null,
+    char: null,
+    connected: false,
+    useWriteNoResp: true,
+    mode: null,          // 'J' | 'I' | 'P' | null
+    follow: 0,
+    setSpd: 55,
+    alarm: 'SAFE',
+    holdMode: true,      // true=按住走/松手停, false=点按保持
+    vibEnabled: true,
+    lastVibMs: 0,
+    lastRxMs: 0,
+    rxCount: 0,
+    activeMoveCmd: null,
+    activePointerId: null,
+  };
+
+  // DOM 缓存
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    envBanner: $('envBanner'),
+    statusDot: $('statusDot'),
+    connSub: $('connSub'),
+    txQueueBadge: $('txQueueBadge'),
+    btnConnect: $('btnConnect'),
+    btnScanAll: $('btnScanAll'),
+    btnDisconnect: $('btnDisconnect'),
+    alarmBar: $('alarmBar'),
+    alarmIcon: $('alarmIcon'),
+    alarmText: $('alarmText'),
+    btnVib: $('btnVib'),
+    horizonWrap: $('horizonWrap'),
+    adiWorld: $('adiWorld'),
+    adiRollPtr: $('adiRollPtr'),
+    boxPitch: $('boxPitch'),
+    boxRoll: $('boxRoll'),
+    boxDist: $('boxDist'),
+    valPitch: $('valPitch'),
+    valRoll: $('valRoll'),
+    valSpd: $('valSpd'),
+    valModeMini: $('valModeMini'),
+    spdBar: $('spdBar'),
+    valDist: $('valDist'),
+    valFlwMini: $('valFlwMini'),
+    distTag: $('distTag'),
+    distBar: $('distBar'),
+    modeBadge: $('modeBadge'),
+    mBtnJ: $('mBtnJ'),
+    mBtnI: $('mBtnI'),
+    mBtnP: $('mBtnP'),
+    mBtnNext: $('mBtnNext'),
+    lockNotice: $('lockNotice'),
+    lockText: $('lockText'),
+    btnQuickPhone: $('btnQuickPhone'),
+    styleHold: $('styleHold'),
+    styleLatch: $('styleLatch'),
+    dpadGrid: $('dpadGrid'),
+    btnStop: $('btnStop'),
+    btnSpdDown: $('btnSpdDown'),
+    btnSpdUp: $('btnSpdUp'),
+    valSetSpd: $('valSetSpd'),
+    btnFollow: $('btnFollow'),
+    btnZero: $('btnZero'),
+    btnBeep: $('btnBeep'),
+    btnHelp: $('btnHelp'),
+    chkHideTel: $('chkHideTel'),
+    btnClearLog: $('btnClearLog'),
+    logBox: $('logBox'),
+    cmdForm: $('cmdForm'),
+    cmdInput: $('cmdInput'),
+    toast: $('toast'),
+  };
+
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder('utf-8');
+
+  // ==================== 环境检查 ====================
+  function checkEnvironment() {
+    const msgs = [];
+    if (!window.isSecureContext) {
+      msgs.push('当前非 <strong>HTTPS</strong> 安全环境，浏览器已禁用 Web Bluetooth。请使用 GitHub Pages 的 <code>https://</code> 链接访问。');
+    }
+    if (!navigator.bluetooth) {
+      msgs.push('当前浏览器不支持 <strong>Web Bluetooth</strong>（微信/QQ/手机自带浏览器均不支持）。请点击右上角选择 <strong>Chrome</strong> 或 <strong>Edge</strong> 浏览器打开本页面！');
+    }
+    if (msgs.length) {
+      el.envBanner.innerHTML = '⚠️ ' + msgs.join('<br>⚠️ ');
+      el.envBanner.classList.add('show');
+    }
+  }
+
+  // ==================== Toast & 日志 ====================
+  let toastTimer = null;
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.toast.classList.remove('show'), 1800);
+  }
+
+  function appendLog(type, text) {
+    if (type === 'rx' && el.chkHideTel.checked && text.startsWith('T:')) return;
+    const now = new Date();
+    const ts = now.toTimeString().slice(0, 8);
+    const p = document.createElement('p');
+    p.className = 'log-line log-' + type;
+    const prefix = type === 'tx' ? 'TX >> ' : type === 'rx' ? 'RX << ' : type === 'err' ? 'ERR! ' : 'SYS: ';
+    p.textContent = `[${ts}] ${prefix}${text}`;
+    el.logBox.appendChild(p);
+    while (el.logBox.childNodes.length > 140) {
+      el.logBox.removeChild(el.logBox.firstChild);
+    }
+    el.logBox.scrollTop = el.logBox.scrollHeight;
+  }
+
+  // ==================== 异步串行 BLE 发送队列 ====================
+  const txQueue = [];
+  let txBusy = false;
+
+  function enqueueCmd(cmd, opts = {}) {
+    if (!state.connected || !state.char) {
+      showToast('请先连接小车蓝牙 YSU_CAR');
+      return false;
+    }
+    const urgent = !!opts.urgent;
+    const replaceMove = !!opts.replaceMove;
+
+    if (urgent) {
+      // 急停 S：立刻清空未发队列并置顶优先执行
+      txQueue.length = 0;
+      txQueue.push(cmd);
+    } else {
+      if (replaceMove) {
+        // 清理排队中过期的方向键，防止积压延迟
+        for (let i = txQueue.length - 1; i >= 0; i--) {
+          if (txQueue[i] === 'F' || txQueue[i] === 'L' || txQueue[i] === 'R') {
+            txQueue.splice(i, 1);
+          }
+        }
+      }
+      if (txQueue.length >= 12) txQueue.shift();
+      txQueue.push(cmd);
+    }
+    pumpTxQueue();
+    return true;
+  }
+
+  async function writeCharacteristic(bytes) {
+    const c = state.char;
+    if (!c) return;
+    if (state.useWriteNoResp && typeof c.writeValueWithoutResponse === 'function') {
+      try {
+        await c.writeValueWithoutResponse(bytes);
+        return;
+      } catch (e) {
+        // 若特征不支持无响应写，自动降级为有响应写
+        if (e && (e.name === 'NotSupportedError' || String(e).includes('not support'))) {
+          state.useWriteNoResp = false;
+        } else {
+          throw e;
+        }
+      }
+    }
+    if (typeof c.writeValueWithResponse === 'function') {
+      await c.writeValueWithResponse(bytes);
+    } else {
+      await c.writeValue(bytes);
+    }
+  }
+
+  async function pumpTxQueue() {
+    if (txBusy) return;
+    txBusy = true;
+    try {
+      while (txQueue.length > 0 && state.connected && state.char) {
+        const cmd = txQueue.shift();
+        const bytes = encoder.encode(cmd);
+        try {
+          await writeCharacteristic(bytes);
+          appendLog('tx', cmd);
+        } catch (err) {
+          appendLog('err', `发送 "${cmd}" 失败: ${err.message || err}`);
+          if (!state.connected) break;
+        }
+        // 给 hc01 V1.2 (9600bps) 留出短暂串口吐字节间隙
+        await new Promise((r) => setTimeout(r, 28));
+      }
+    } finally {
+      txBusy = false;
+    }
+  }
+
+  // ==================== BLE 连接与断开 ====================
+  async function connectBLE(scanAll) {
+    if (!navigator.bluetooth) {
+      showToast('请改用 Chrome 或 Edge 打开 HTTPS 链接');
+      return;
+    }
+    setConnVisual('connecting', '正在搜索并连接蓝牙...');
+    try {
+      const options = scanAll
+        ? { acceptAllDevices: true, optionalServices: [SVC_FFE0, SVC_FFF0] }
+        : {
+            filters: [
+              { namePrefix: 'YSU' },
+              { services: [SVC_FFE0] },
+              { services: [SVC_FFF0] },
+            ],
+            optionalServices: [SVC_FFE0, SVC_FFF0],
+          };
+
+      const device = await navigator.bluetooth.requestDevice(options);
+      state.device = device;
+      device.addEventListener('gattserverdisconnected', onDisconnected);
+
+      appendLog('sys', `已选中设备: ${device.name || '未命名'}，连接 GATT...`);
+      const server = await device.gatt.connect();
+      state.server = server;
+
+      const service = await server.getPrimaryService(SVC_FFE0);
+      const characteristic = await service.getCharacteristic(CHR_FFE1);
+      state.char = characteristic;
+
+      // 根据特征属性优先选择 writeWithoutResponse
+      const props = characteristic.properties || {};
+      state.useWriteNoResp = !!props.writeWithoutResponse;
+
+      characteristic.addEventListener('characteristicvaluechanged', onNotify);
+      await characteristic.startNotifications();
+
+      state.connected = true;
+      state.lastRxMs = Date.now();
+      setConnVisual('connected', `已连 ${device.name || 'YSU_CAR'} (${state.useWriteNoResp ? 'NoResp' : 'Resp'})`);
+      appendLog('sys', 'FFE1 通知订阅成功！正在等待遥测...');
+      showToast(`已连接 ${device.name || 'YSU_CAR'}`);
+    } catch (err) {
+      setConnVisual('idle', '未连接 · 目标 YSU_CAR (FFE0/FFE1)');
+      if (err && err.name === 'NotFoundError') {
+        appendLog('sys', '用户取消了蓝牙选择');
+      } else {
+        appendLog('err', `连接失败: ${err.message || err}`);
+        showToast('蓝牙连接失败，可尝试「扫描全部」');
+      }
+    }
+  }
+
+  function disconnectBLE() {
+    txQueue.length = 0;
+    if (state.device && state.device.gatt && state.device.gatt.connected) {
+      state.device.gatt.disconnect();
+    } else {
+      onDisconnected();
+    }
+  }
+
+  function onDisconnected() {
+    state.connected = false;
+    state.char = null;
+    state.server = null;
+    txQueue.length = 0;
+    clearActivePadVisual();
+    setConnVisual('idle', '已断开 · 点击重新连接 YSU_CAR');
+    appendLog('sys', '蓝牙连接已断开');
+    showToast('蓝牙已断开');
+  }
+
+  function setConnVisual(kind, subText) {
+    el.statusDot.className = 'status-dot' + (kind === 'connected' ? ' connected' : kind === 'connecting' ? ' connecting' : kind === 'stale' ? ' stale' : '');
+    el.connSub.textContent = subText;
+    const isConn = (kind === 'connected' || kind === 'stale');
+    el.btnConnect.style.display = isConn ? 'none' : '';
+    el.btnScanAll.style.display = isConn ? 'none' : '';
+    el.btnDisconnect.style.display = isConn ? '' : 'none';
+  }
+
+  // ==================== RX 协议解析 ====================
+  function onNotify(event) {
+    const raw = decoder.decode(event.target.value);
+    if (!raw) return;
+    state.lastRxMs = Date.now();
+    state.rxCount++;
+    el.txQueueBadge.textContent = `RX ${state.rxCount}`;
+    if (state.connected && el.statusDot.classList.contains('stale')) {
+      el.statusDot.classList.remove('stale');
+      el.statusDot.classList.add('connected');
+    }
+
+    // 兼容：无换行单帧、\r\n 分隔多帧、以及无换行拼接帧
+    const lines = raw.split(/[\r\n]+/);
+    for (const piece of lines) {
+      const cleaned = piece.trim();
+      if (!cleaned) continue;
+      const frames = cleaned.split(/(?=(?:T:|M:|OK:|LOCKED:))/);
+      for (const f of frames) {
+        const msg = f.trim();
+        if (!msg) continue;
+        appendLog('rx', msg);
+        handleRxMessage(msg);
+      }
+    }
+  }
+
+  function handleRxMessage(msg) {
+    if (msg.startsWith('T:')) {
+      // T:<M>,<pitch>,<roll>,<spd>,<dist>,<alarm>,<flw>
+      const parts = msg.slice(2).split(',');
+      if (parts.length >= 6) {
+        const m = parts[0].trim();
+        const pitch = parseFloat(parts[1]);
+        const roll = parseFloat(parts[2]);
+        const spd = parseInt(parts[3], 10);
+        const dist = parseInt(parts[4], 10);
+        const alarm = (parts[5] || 'SAFE').trim().toUpperCase();
+        const flw = parts.length >= 7 ? parseInt(parts[6], 10) : 0;
+
+        if (m === 'J' || m === 'I' || m === 'P') updateModeUI(m);
+        if (!Number.isNaN(pitch) && !Number.isNaN(roll)) updateAttitudeUI(pitch, roll, alarm);
+        if (!Number.isNaN(spd)) updateSpeedUI(spd);
+        if (!Number.isNaN(dist)) updateDistUI(dist, alarm);
+        updateFollowUI(flw ? 1 : 0);
+        updateAlarmUI(alarm);
+      }
+      return;
+    }
+
+    if (msg.startsWith('M:')) {
+      const m = msg.slice(2, 3).toUpperCase();
+      if (m === 'J' || m === 'I' || m === 'P') {
+        updateModeUI(m);
+        showToast(`模式已同步: ${MODE_LABEL[m]}`);
+      }
+      return;
+    }
+
+    if (msg.startsWith('OK:MODE=')) {
+      const name = msg.slice(8).trim().toUpperCase();
+      const map = { JOY: 'J', IMU: 'I', PHONE: 'P', PHN: 'P', J: 'J', I: 'I', P: 'P' };
+      if (map[name]) {
+        updateModeUI(map[name]);
+        showToast(`已切换至 ${MODE_LABEL[map[name]]}`);
+      }
+      return;
+    }
+
+    if (msg.startsWith('OK:SPD=')) {
+      const v = parseInt(msg.slice(7), 10);
+      if (!Number.isNaN(v)) {
+        state.setSpd = v;
+        el.valSetSpd.textContent = `${v}%`;
+        showToast(`手机油门设定: ${v}%`);
+      }
+      return;
+    }
+
+    if (msg.startsWith('OK:FLW=')) {
+      const v = parseInt(msg.slice(7), 10) ? 1 : 0;
+      updateFollowUI(v);
+      showToast(v ? '已开启 30cm 物体跟随' : '已关闭 30cm 物体跟随');
+      return;
+    }
+
+    if (msg.startsWith('OK:ZERO')) {
+      showToast('陀螺仪水平零点已标零');
+      return;
+    }
+
+    if (msg.startsWith('OK:')) {
+      showToast(msg);
+      return;
+    }
+
+    if (msg.startsWith('LOCKED:')) {
+      showToast(`互斥锁定: ${msg.slice(7)}，请先切手机模式 (MP)`);
+      el.lockNotice.classList.add('show');
+      return;
+    }
+  }
+
+  // ==================== 仪表 UI 更新 ====================
+  function updateAttitudeUI(pitch, roll, alarm) {
+    el.valPitch.textContent = (pitch >= 0 ? '+' : '') + pitch.toFixed(1);
+    el.valRoll.textContent = (roll >= 0 ? '+' : '') + roll.toFixed(1);
+
+    // 限制地平仪位移范围避免穿帮 (1° = 2.1px)
+    const pClamp = Math.max(-42, Math.min(42, pitch));
+    const rClamp = Math.max(-65, Math.min(65, roll));
+    const dy = (pClamp * 2.1).toFixed(1);
+    el.adiWorld.setAttribute('transform', `rotate(${(-rClamp).toFixed(1)} 90 90) translate(0 ${dy})`);
+    el.adiRollPtr.setAttribute('transform', `rotate(${(-rClamp).toFixed(1)} 90 90)`);
+
+    const pWarn = alarm === 'PITCH';
+    const rWarn = alarm === 'ROLL';
+    el.boxPitch.classList.toggle('danger', pWarn);
+    el.boxRoll.classList.toggle('danger', rWarn);
+    el.horizonWrap.classList.toggle('warn', pWarn || rWarn);
+  }
+
+  function updateSpeedUI(spd) {
+    const s = Math.max(0, Math.min(100, spd));
+    el.valSpd.textContent = String(s);
+    el.spdBar.style.width = `${s}%`;
+  }
+
+  function updateDistUI(dist, alarm) {
+    const isInvalid = dist >= 900 || dist <= 0;
+    const text = isInvalid ? '>400' : String(dist);
+    el.valDist.textContent = text;
+    el.distTag.textContent = isInvalid ? '无障碍 (>400cm)' : `${dist} cm`;
+
+    const pct = isInvalid ? 100 : Math.max(2, Math.min(100, dist));
+    el.distBar.style.width = `${pct}%`;
+
+    let color = 'var(--green)';
+    if (!isInvalid && (dist <= 18 || alarm === 'OBST')) {
+      color = 'var(--red)';
+    } else if (!isInvalid && dist <= 35) {
+      color = 'var(--cyan)';
+    } else if (!isInvalid && dist <= 55) {
+      color = 'var(--amber)';
+    }
+    el.distBar.style.backgroundColor = color;
+    el.distTag.style.color = color;
+    el.boxDist.classList.toggle('danger', alarm === 'OBST' || (!isInvalid && dist <= 18));
+  }
+
+  function updateFollowUI(flw) {
+    state.follow = flw;
+    el.btnFollow.classList.toggle('follow-on', !!flw);
+    el.btnFollow.textContent = flw ? '◎ 跟随已开 (K)' : '◎ 30cm跟随 (K)';
+    el.valFlwMini.textContent = flw ? '跟随中' : '待命';
+    el.valFlwMini.style.color = flw ? 'var(--cyan)' : 'var(--muted)';
+  }
+
+  function updateModeUI(m) {
+    state.mode = m;
+    el.modeBadge.textContent = `当前: ${MODE_LABEL[m] || m}`;
+    el.valModeMini.textContent = m === 'J' ? 'JOY' : m === 'I' ? 'IMU' : 'PHN';
+
+    el.mBtnJ.className = 'mode-btn' + (m === 'J' ? ' active-J' : '');
+    el.mBtnI.className = 'mode-btn' + (m === 'I' ? ' active-I' : '');
+    el.mBtnP.className = 'mode-btn' + (m === 'P' ? ' active-P' : '');
+
+    const locked = (m === 'J' || m === 'I');
+    if (locked) clearLatchedVisual();
+    el.dpadGrid.classList.toggle('locked', locked);
+    el.lockNotice.classList.toggle('show', locked);
+    if (locked) {
+      el.lockText.textContent = `当前为【${MODE_LABEL[m]}】，手机方向控制已互斥锁定`;
+    }
+  }
+
+  function updateAlarmUI(alarm) {
+    const norm = ALARM_DESC[alarm] ? alarm : 'SAFE';
+    const isAlert = norm !== 'SAFE';
+    state.alarm = norm;
+    el.alarmBar.classList.toggle('alert', isAlert);
+    el.alarmIcon.textContent = isAlert ? '▲' : '●';
+    el.alarmText.textContent = ALARM_DESC[norm];
+
+    if (isAlert && state.vibEnabled && typeof navigator.vibrate === 'function') {
+      const now = Date.now();
+      if (now - state.lastVibMs >= 1300) {
+        state.lastVibMs = now;
+        try { navigator.vibrate(norm === 'OBST' ? [220, 70, 220] : [140, 70, 140]); } catch (_) {}
+      }
+    }
+  }
+
+  // 心跳新鲜度监控
+  setInterval(() => {
+    if (!state.connected) return;
+    const gap = Date.now() - state.lastRxMs;
+    if (gap > 2500 && !el.statusDot.classList.contains('stale')) {
+      el.statusDot.classList.remove('connected');
+      el.statusDot.classList.add('stale');
+    }
+  }, 1000);
+
+  // ==================== 按钮与驾驶台交互 ====================
+  el.btnConnect.addEventListener('click', () => connectBLE(false));
+  el.btnScanAll.addEventListener('click', () => connectBLE(true));
+  el.btnDisconnect.addEventListener('click', disconnectBLE);
+
+  el.btnVib.addEventListener('click', () => {
+    state.vibEnabled = !state.vibEnabled;
+    el.btnVib.textContent = state.vibEnabled ? '震动: 开' : '震动: 关';
+  });
+
+  // 模式切换
+  el.mBtnJ.addEventListener('click', () => enqueueCmd('MJ'));
+  el.mBtnI.addEventListener('click', () => enqueueCmd('MI'));
+  el.mBtnP.addEventListener('click', () => enqueueCmd('MP'));
+  el.mBtnNext.addEventListener('click', () => enqueueCmd('M'));
+  el.btnQuickPhone.addEventListener('click', () => enqueueCmd('MP'));
+
+  // 操控方式切换（按住走 / 点按保持）
+  el.styleHold.addEventListener('click', () => {
+    state.holdMode = true;
+    el.styleHold.classList.add('active');
+    el.styleLatch.classList.remove('active');
+    if (state.connected) enqueueCmd('S', { urgent: true });
+    showToast('已切换: 按住走 / 松手自动停');
+  });
+  el.styleLatch.addEventListener('click', () => {
+    state.holdMode = false;
+    el.styleLatch.classList.add('active');
+    el.styleHold.classList.remove('active');
+    showToast('已切换: 点按保持（按急停停车）');
+  });
+
+  // 防止长按弹出右键菜单
+  el.driveCard.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  function clearLatchedVisual() {
+    document.querySelectorAll('.pad-btn.latched').forEach((b) => b.classList.remove('latched'));
+  }
+
+  function clearActivePadVisual() {
+    document.querySelectorAll('.pad-btn.pressed').forEach((b) => b.classList.remove('pressed'));
+    clearLatchedVisual();
+    state.activeMoveCmd = null;
+    state.activePointerId = null;
+  }
+
+  // 方向键与急停按键绑定 (Pointer Events 统一支持触屏与鼠标)
+  document.querySelectorAll('.pad-btn').forEach((btn) => {
+    const cmd = btn.dataset.cmd;
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+
+      if (cmd === 'S') {
+        clearActivePadVisual();
+        btn.classList.add('pressed');
+        enqueueCmd('S', { urgent: true });
+        return;
+      }
+
+      clearLatchedVisual();
+      btn.classList.add('pressed');
+      if (!state.holdMode && state.mode !== 'J' && state.mode !== 'I') {
+        btn.classList.add('latched');
+      }
+      if (state.mode === 'J' || state.mode === 'I') {
+        showToast(`当前为 ${MODE_LABEL[state.mode]}，请先点「手机 MP」`);
+      }
+      state.activeMoveCmd = cmd;
+      state.activePointerId = e.pointerId;
+      enqueueCmd(cmd, { replaceMove: true });
+    });
+
+    const releaseHandler = (e) => {
+      btn.classList.remove('pressed');
+      if (cmd === 'S') return;
+      if (state.holdMode && state.activeMoveCmd === cmd) {
+        state.activeMoveCmd = null;
+        state.activePointerId = null;
+        if (state.connected) enqueueCmd('S', { urgent: true });
+      }
+    };
+    btn.addEventListener('pointerup', releaseHandler);
+    btn.addEventListener('pointercancel', releaseHandler);
+    btn.addEventListener('lostpointercapture', releaseHandler);
+  });
+
+  // 页面切后台或失焦时，按住模式自动急停防失控
+  function safetyStopIfHolding() {
+    if (state.holdMode && state.activeMoveCmd && state.connected) {
+      clearActivePadVisual();
+      enqueueCmd('S', { urgent: true });
+    }
+  }
+  window.addEventListener('blur', safetyStopIfHolding);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) safetyStopIfHolding();
+  });
+
+  // 加减速与辅助功能
+  el.btnSpdDown.addEventListener('click', () => {
+    if (enqueueCmd('-') && (state.mode === 'P' || state.mode === null)) {
+      state.setSpd = Math.max(35, state.setSpd - 10);
+      el.valSetSpd.textContent = `${state.setSpd}%`;
+    }
+  });
+  el.btnSpdUp.addEventListener('click', () => {
+    if (enqueueCmd('+') && (state.mode === 'P' || state.mode === null)) {
+      state.setSpd = Math.min(100, state.setSpd + 10);
+      el.valSetSpd.textContent = `${state.setSpd}%`;
+    }
+  });
+  el.btnFollow.addEventListener('click', () => enqueueCmd('K'));
+  el.btnZero.addEventListener('click', () => enqueueCmd('Z'));
+  el.btnBeep.addEventListener('click', () => enqueueCmd('B'));
+  el.btnHelp.addEventListener('click', () => enqueueCmd('?'));
+
+  // 日志清空与自定义指令发送
+  el.btnClearLog.addEventListener('click', () => { el.logBox.innerHTML = ''; });
+  el.cmdForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const txt = el.cmdInput.value.trim();
+    if (!txt) return;
+    if (enqueueCmd(txt, { urgent: txt.toUpperCase() === 'S' })) {
+      el.cmdInput.value = '';
+    }
+  });
+
+  // ==================== 电脑键盘调试支持 ====================
+  const pressedKeys = new Set();
+  const keyToMove = { KeyW: 'F', ArrowUp: 'F', KeyA: 'L', ArrowLeft: 'L', KeyD: 'R', ArrowRight: 'R' };
+
+  window.addEventListener('keydown', (e) => {
+    if (document.activeElement === el.cmdInput) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    if (e.code === 'Space' || e.code === 'KeyS' || e.code === 'ArrowDown') {
+      e.preventDefault();
+      if (!e.repeat) {
+        clearActivePadVisual();
+        el.btnStop.classList.add('pressed');
+        enqueueCmd('S', { urgent: true });
+      }
+      return;
+    }
+
+    if (keyToMove[e.code]) {
+      e.preventDefault();
+      if (e.repeat) return;
+      const cmd = keyToMove[e.code];
+      pressedKeys.add(e.code);
+      state.activeMoveCmd = cmd;
+      const btn = document.querySelector(`.pad-btn[data-cmd="${cmd}"]`);
+      if (btn) btn.classList.add('pressed');
+      enqueueCmd(cmd, { replaceMove: true });
+      return;
+    }
+
+    if (e.repeat) return;
+    if (e.key === '+' || e.key === '=') { e.preventDefault(); el.btnSpdUp.click(); }
+    else if (e.key === '-' || e.key === '_') { e.preventDefault(); el.btnSpdDown.click(); }
+    else if (e.key === '1') enqueueCmd('MJ');
+    else if (e.key === '2') enqueueCmd('MI');
+    else if (e.key === '3') enqueueCmd('MP');
+    else if (e.code === 'KeyM') enqueueCmd('M');
+    else if (e.code === 'KeyK') enqueueCmd('K');
+    else if (e.code === 'KeyZ') enqueueCmd('Z');
+    else if (e.code === 'KeyB') enqueueCmd('B');
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' || e.code === 'KeyS' || e.code === 'ArrowDown') {
+      el.btnStop.classList.remove('pressed');
+      return;
+    }
+    if (keyToMove[e.code]) {
+      pressedKeys.delete(e.code);
+      const cmd = keyToMove[e.code];
+      const btn = document.querySelector(`.pad-btn[data-cmd="${cmd}"]`);
+      if (btn) btn.classList.remove('pressed');
+      if (state.holdMode && state.activeMoveCmd === cmd) {
+        state.activeMoveCmd = null;
+        if (state.connected) enqueueCmd('S', { urgent: true });
+      }
+    }
+  });
+
+  // 启动初始化
+  checkEnvironment();
+  appendLog('sys', '页面已就绪，点击「连接 YSU_CAR」配对小车蓝牙');
+})();
+</script>
+</body>
+</html>

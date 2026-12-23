@@ -2,6 +2,12 @@
 
 电子工艺实习完整工程仓库（硬件洞洞板图纸、MicroPython 嵌入式固件、跨平台工具与文档）。
 
+## 📱 手机网页 BLE 控车监测台（GitHub Pages 零安装直开）
+
+- **在线 HTTPS 控制台**：**https://lyz5d.github.io/electronic-internship/tools/car_web_ctrl/**（零 CDN 依赖单文件 [index.html](tools/car_web_ctrl/index.html)，手机用 **Chrome / Edge** 打开直连 `YSU_CAR`）
+  - 支持 SVG 人工地平仪、Pitch/Roll 过桥报警与震动、US-100 彩色测距条、三模式严格互斥切换（`MJ`/`MI`/`MP`/`M`）、按住走/点按保持双操控模式、异步串行 BLE 发送队列（急停 `S` 插队）及电脑键盘调试。
+- **配套车端固件**：[firmware/14_smart_car/main.py](firmware/14_smart_car/main.py)（L298N 四口单向差速 + US-100 100ms 中值滤波避障掉头 + MPU-6500 过桥双报警 + 30cm 物体跟随 + 手柄/手机双连并发）
+
 ## 图纸直达（`hardware/`，扁平放置）
 
 ### ⭐ 双板合并打印焊接手册（8 页白底 A4 300DPI，粗锡线 · 0 回环 · 一图一页）
@@ -33,8 +39,8 @@
 ```text
 .
 ├── hardware/           # 全部洞洞板图纸与坐标表（扁平直放，深度 1）
-├── firmware/           # MicroPython 开发板代码（01..10 实验 + 12 手柄主固件）
-├── tools/              # 宿主机跨平台脚本（布线求解、CHV31 烧录、蓝牙 AT/回环、PC 模拟小车、3D 姿态网页等）
+├── firmware/           # MicroPython 开发板代码（01..10 实验 + 12 手柄固件 + 14 智能小车固件）
+├── tools/              # 跨平台工具与网页（car_web_ctrl 手机 BLE 控制台、布线求解、蓝牙 AT/回环、PC 模拟小车等）
 ├── docs/               # 引脚图、Day1/Day2 笔记、蓝牙协议、参考图、课程例程与板载备份
 ├── AGENTS.md           # AI Agent 协作指南
 └── requirements.txt    # Python 依赖（mpremote / pyserial / bleak / pillow）
