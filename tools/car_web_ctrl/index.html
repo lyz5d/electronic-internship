@@ -818,7 +818,7 @@
     <!-- 彩色超声波测距条 -->
     <div class="dist-section">
       <div class="dist-head">
-        <span class="title">前方测距条（&lt;18cm 避障掉头 · 14~35cm 跟随）</span>
+        <span class="title">前方测距条（&lt;25cm 避障掉头 · 14~35cm 跟随）</span>
         <span id="distTag" class="num" style="color:var(--green);">-- cm</span>
       </div>
       <div class="dist-bar-wrap">
@@ -826,7 +826,7 @@
       </div>
       <div class="dist-ticks">
         <span>0cm</span>
-        <span style="color:#f87171;">18cm 避障</span>
+        <span style="color:#f87171;">25cm 避障</span>
         <span style="color:#38bdf8;">30cm 跟随</span>
         <span>60cm</span>
         <span>100cm+</span>
@@ -889,12 +889,12 @@
     </div>
 
     <div class="speed-row">
-      <button id="btnSpdDown" class="spd-btn" type="button">－ 减速 10%</button>
+      <button id="btnSpdDown" class="spd-btn" type="button">－ 减速 5%</button>
       <div class="spd-center">
         <span class="k">手机设定油门</span>
-        <span id="valSetSpd" class="v">55%</span>
+        <span id="valSetSpd" class="v">25%</span>
       </div>
-      <button id="btnSpdUp" class="spd-btn" type="button">＋ 加速 10%</button>
+      <button id="btnSpdUp" class="spd-btn" type="button">＋ 加速 5%</button>
     </div>
 
     <div class="aux-row">
@@ -954,7 +954,7 @@
     useWriteNoResp: true,
     mode: null,          // 'J' | 'I' | 'P' | null
     follow: 0,
-    setSpd: 55,
+    setSpd: 25,
     alarm: 'SAFE',
     holdMode: true,      // true=按住走/松手停, false=点按保持
     vibEnabled: true,
@@ -1004,6 +1004,7 @@
     btnQuickPhone: $('btnQuickPhone'),
     styleHold: $('styleHold'),
     styleLatch: $('styleLatch'),
+    driveCard: $('driveCard'),
     dpadGrid: $('dpadGrid'),
     btnStop: $('btnStop'),
     btnSpdDown: $('btnSpdDown'),
@@ -1309,7 +1310,7 @@
       return;
     }
 
-    if (msg.startsWith('OK:ZERO')) {
+    if (msg.startsWith('OK:ZERO') || msg.startsWith('OK:IMU_ZERO')) {
       showToast('陀螺仪水平零点已标零');
       return;
     }
@@ -1361,7 +1362,7 @@
     el.distBar.style.width = `${pct}%`;
 
     let color = 'var(--green)';
-    if (!isInvalid && (dist <= 18 || alarm === 'OBST')) {
+    if (!isInvalid && (dist <= 25 || alarm === 'OBST')) {
       color = 'var(--red)';
     } else if (!isInvalid && dist <= 35) {
       color = 'var(--cyan)';
@@ -1370,7 +1371,7 @@
     }
     el.distBar.style.backgroundColor = color;
     el.distTag.style.color = color;
-    el.boxDist.classList.toggle('danger', alarm === 'OBST' || (!isInvalid && dist <= 18));
+    el.boxDist.classList.toggle('danger', alarm === 'OBST' || (!isInvalid && dist <= 25));
   }
 
   function updateFollowUI(flw) {
@@ -1459,7 +1460,7 @@
   });
 
   // 防止长按弹出右键菜单
-  el.driveCard.addEventListener('contextmenu', (e) => e.preventDefault());
+  if (el.driveCard) el.driveCard.addEventListener('contextmenu', (e) => e.preventDefault());
 
   function clearLatchedVisual() {
     document.querySelectorAll('.pad-btn.latched').forEach((b) => b.classList.remove('latched'));
@@ -1528,13 +1529,13 @@
   // 加减速与辅助功能
   el.btnSpdDown.addEventListener('click', () => {
     if (enqueueCmd('-') && (state.mode === 'P' || state.mode === null)) {
-      state.setSpd = Math.max(35, state.setSpd - 10);
+      state.setSpd = Math.max(10, state.setSpd - 5);
       el.valSetSpd.textContent = `${state.setSpd}%`;
     }
   });
   el.btnSpdUp.addEventListener('click', () => {
     if (enqueueCmd('+') && (state.mode === 'P' || state.mode === null)) {
-      state.setSpd = Math.min(100, state.setSpd + 10);
+      state.setSpd = Math.min(100, state.setSpd + 5);
       el.valSetSpd.textContent = `${state.setSpd}%`;
     }
   });
